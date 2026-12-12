@@ -1,0 +1,69 @@
+=== KERNEL ===
+7.2.11-300.fc45.x86_64
+=== CRYPTSETUP ===
+cryptsetup 2.8.8 flags: UDEV BLKID KEYRING FIPS KERNEL_CAPI PWQUALITY HW_OPAL 
+=== CPU AES ===
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm rep_good nopl xtopology cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw perfctr_core ssbd ibrs ibpb stibp vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves clzero xsaveerptr wbnoinvd arat npt lbrv nrip_save tsc_scale vmcb_clean flushbyasid pausefilter pfthreshold v_vmsave_vmload vgif umip pku ospke vaes vpclmulqdq rdpid overflow_recov succor fsrm
+=== PROC CRYPTO ===
+
+name         : cbcmac(aes)
+driver       : cbcmac-aes-lib
+module       : kernel
+priority     : 300
+refcnt       : 1
+selftest     : passed
+--
+
+name         : xcbc(aes)
+driver       : xcbc-aes-lib
+module       : kernel
+priority     : 300
+refcnt       : 1
+selftest     : passed
+--
+
+name         : cmac(aes)
+driver       : cmac-aes-lib
+module       : kernel
+priority     : 300
+refcnt       : 1
+selftest     : passed
+--
+
+name         : aes
+driver       : aes-lib
+module       : kernel
+priority     : 100
+refcnt       : 1
+selftest     : passed
+--
+
+name         : rfc4106(gcm(aes))
+driver       : rfc4106-gcm-vaes-avx2
+module       : kernel
+priority     : 600
+refcnt       : 1
+selftest     : passed
+--
+
+name         : gcm(aes)
+driver       : generic-gcm-vaes-avx2
+module       : kernel
+priority     : 600
+=== BENCHMARK ===
+# Тесты, использующие практически только память (без ввода-вывода на хранилище).
+PBKDF2-sha1      4529485 итераций в секунду для 256-битного ключа
+PBKDF2-sha256    8848742 итераций в секунду для 256-битного ключа
+PBKDF2-sha512    3158361 итераций в секунду для 256-битного ключа
+PBKDF2-ripemd160 1220693 итераций в секунду для 256-битного ключа
+PBKDF2-whirlpool  853889 итераций в секунду для 256-битного ключа
+argon2i       8 итераций, 1048576 памяти, 4 параллельных потоков (ЦП) для 256-битного ключа (запрашивался 2000 мс)
+argon2id      8 итераций, 1048576 памяти, 4 параллельных потоков (ЦП) для 256-битного ключа (запрашивался 2000 мс)
+#     Algorithm |       Key |      Encryption |      Decryption
+#      Алгоритм |      Ключ |      Шифрование |     Расшифровка
+        aes-xts        256b      4622,2 MiB/s      4659,0 MiB/s
+    serpent-xts        256b       792,0 MiB/s       788,4 MiB/s
+    twofish-xts        256b       430,5 MiB/s       438,2 MiB/s
+        aes-xts        512b      4376,9 MiB/s      4390,6 MiB/s
+    serpent-xts        512b       786,6 MiB/s       787,7 MiB/s
+    twofish-xts        512b       430,5 MiB/s       435,3 MiB/s

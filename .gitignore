@@ -1,0 +1,10 @@
+build/
+bin/
+_CPack_Packages/
+.cache/
+compile_commands.json
+*.rpm
+*.img
+*.bin
+*.key
+.vscode/
