@@ -47,7 +47,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(CLI11 Catch2)
 
 add_library(vdcrypt_domain STATIC
-    src/vdcrypt/domain/smoke.cpp
+    src/vdcrypt/domain/value_objects.cpp
 )
 target_include_directories(vdcrypt_domain
     PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/include
