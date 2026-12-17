@@ -2,6 +2,7 @@
 
 #include "vdcrypt/domain/exceptions.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <limits>
 #include <string.h>
@@ -33,6 +34,17 @@ namespace
     return static_cast<std::byte *>(memory);
 }
 
+[[nodiscard]] std::size_t next_capacity(std::size_t capacity, std::size_t required) noexcept
+{
+    constexpr std::size_t initial_capacity = 4096;
+    if (capacity > std::numeric_limits<std::size_t>::max() / 2)
+    {
+        return required;
+    }
+
+    return std::max(required, capacity == 0 ? initial_capacity : capacity * 2);
+}
+
 }
 
 SecureBuffer::SecureBuffer() noexcept : data_(nullptr), size_(0), capacity_(0) {}
@@ -60,35 +72,41 @@ SecureBuffer &SecureBuffer::operator=(SecureBuffer &&other) noexcept
     return *this;
 }
 
-void SecureBuffer::grow()
+std::span<std::byte> SecureBuffer::append_bytes(std::size_t count)
 {
-    constexpr std::size_t initial_capacity = 4096;
-    if (capacity_ > std::numeric_limits<std::size_t>::max() / 2)
+    if (count == 0)
+    {
+        return {};
+    }
+
+    if (count > std::numeric_limits<std::size_t>::max() - size_)
     {
         throw domain::OperationException("Превышен допустимый размер секрета");
     }
 
-    SecureBuffer replacement;
-    replacement.capacity_ = capacity_ == 0 ? initial_capacity : capacity_ * 2;
-    replacement.data_ = allocate_locked_memory(replacement.capacity_);
-
-    if (size_ != 0)
+    const auto required = size_ + count;
+    if (required > capacity_)
     {
-        std::memcpy(replacement.data_, data_, size_);
+        SecureBuffer replacement;
+        replacement.capacity_ = next_capacity(capacity_, required);
+        replacement.data_ = allocate_locked_memory(replacement.capacity_);
+        if (size_ != 0)
+        {
+            std::memcpy(replacement.data_, data_, size_);
+        }
+
         replacement.size_ = size_;
+        *this = std::move(replacement);
     }
 
-    *this = std::move(replacement);
+    std::span<std::byte> added{data_ + size_, count};
+    size_ = required;
+    return added;
 }
 
 std::byte &SecureBuffer::append_byte(std::byte value)
 {
-    if (size_ == capacity_)
-    {
-        grow();
-    }
-
-    auto &added_byte = data_[size_++];
+    auto &added_byte = append_bytes(1).front();
     added_byte = value;
     return added_byte;
 }

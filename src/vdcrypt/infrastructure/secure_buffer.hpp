@@ -3,6 +3,7 @@
 #include "vdcrypt/domain/value_objects.hpp"
 
 #include <cstddef>
+#include <span>
 
 namespace vdcrypt::infrastructure
 {
@@ -49,6 +50,14 @@ class SecureBuffer final
     SecureBuffer &operator=(SecureBuffer &&other) noexcept;
 
     /**
+     * @brief Добавляет область памяти для непосредственной записи секретных данных.
+     * @param count Количество добавляемых байтов.
+     * @return Представление добавленной области до следующего перераспределения памяти.
+     * @throws domain::OperationException Если выделить или заблокировать память не удалось.
+     */
+    [[nodiscard]] std::span<std::byte> append_bytes(std::size_t count);
+
+    /**
      * @brief Добавляет байт в конец буфера.
      * @param value Добавляемое значение.
      * @return Ссылка на добавленный байт до следующего перераспределения памяти.
@@ -74,12 +83,6 @@ class SecureBuffer final
     void clear() noexcept;
 
   private:
-    /**
-     * @brief Увеличивает вместимость буфера с сохранением секретных данных.
-     * @throws domain::OperationException Если увеличить буфер не удалось.
-     */
-    void grow();
-
     std::byte *data_;
     std::size_t size_;
     std::size_t capacity_;
