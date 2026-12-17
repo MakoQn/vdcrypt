@@ -79,7 +79,11 @@ add_library(vdcrypt_infrastructure STATIC
     src/vdcrypt/infrastructure/linux_loop_device_adapter.cpp
     src/vdcrypt/infrastructure/linux_filesystem_adapter.cpp
     src/vdcrypt/infrastructure/syslog_audit_logger.cpp
-    src/vdcrypt/infrastructure/smoke.cpp
+    src/vdcrypt/infrastructure/crypt_device_handle.cpp
+    src/vdcrypt/infrastructure/libcryptsetup_volume_adapter.cpp
+    src/vdcrypt/infrastructure/libcryptsetup_diagnostics_adapter.cpp
+    src/vdcrypt/infrastructure/libcryptsetup_key_slot_adapter.cpp
+    src/vdcrypt/infrastructure/libcryptsetup_header_adapter.cpp
 )
 target_include_directories(vdcrypt_infrastructure PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
