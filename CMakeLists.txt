@@ -124,6 +124,7 @@ if(BUILD_TESTING)
 
     add_executable(vdcrypt_unit_tests
         tests/unit/domain_tests.cpp
+        tests/unit/fake_ports.cpp
     )
     target_link_libraries(vdcrypt_unit_tests PRIVATE
         vdcrypt_application
