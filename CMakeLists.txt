@@ -59,7 +59,10 @@ target_compile_options(vdcrypt_domain PRIVATE
 )
 
 add_library(vdcrypt_application STATIC
-    src/vdcrypt/application/smoke.cpp
+    src/vdcrypt/application/use_case_requests.cpp
+    src/vdcrypt/application/create_container_use_case.cpp
+    src/vdcrypt/application/open_container_use_case.cpp
+    src/vdcrypt/application/close_container_use_case.cpp
 )
 target_include_directories(vdcrypt_application
     PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -117,7 +120,6 @@ if(BUILD_TESTING)
     include(Catch)
 
     add_executable(vdcrypt_unit_tests
-        tests/unit/smoke_test.cpp
         tests/unit/domain_tests.cpp
     )
     target_link_libraries(vdcrypt_unit_tests PRIVATE
