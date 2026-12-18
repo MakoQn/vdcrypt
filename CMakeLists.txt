@@ -63,6 +63,9 @@ add_library(vdcrypt_application STATIC
     src/vdcrypt/application/create_container_use_case.cpp
     src/vdcrypt/application/open_container_use_case.cpp
     src/vdcrypt/application/close_container_use_case.cpp
+    src/vdcrypt/application/manage_key_slots_use_case.cpp
+    src/vdcrypt/application/header_backup_use_case.cpp
+    src/vdcrypt/application/inspect_volume_use_case.cpp
 )
 target_include_directories(vdcrypt_application
     PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/include
