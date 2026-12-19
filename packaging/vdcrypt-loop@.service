@@ -1,0 +1,16 @@
+[Unit]
+Description=Подключение файла-образа vdcrypt для %i
+DefaultDependencies=no
+Wants=modprobe@loop.service
+RequiresMountsFor=/var/lib/vdcrypt/%i.img
+After=local-fs-pre.target modprobe@loop.service
+Before=systemd-cryptsetup@%i.service umount.target
+Conflicts=umount.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=:/usr/sbin/losetup --find --nooverlap -- /var/lib/vdcrypt/%i.img
+
+[Install]
+RequiredBy=systemd-cryptsetup@%i.service
