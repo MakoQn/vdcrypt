@@ -1,6 +1,7 @@
 #include "vdcrypt/infrastructure/linux_loop_device_adapter.hpp"
 
 #include "vdcrypt/infrastructure/file_descriptor_guard.hpp"
+#include "vdcrypt/infrastructure/signal_handler.hpp"
 
 #include <cerrno>
 #include <fcntl.h>
@@ -20,7 +21,13 @@ namespace
 
 [[nodiscard]] FileDescriptorGuard open_required(const std::filesystem::path &path)
 {
-    FileDescriptorGuard file_descriptor{::open(path.c_str(), O_RDWR | O_CLOEXEC)};
+    int descriptor;
+    do
+    {
+        descriptor = ::open(path.c_str(), O_RDWR | O_CLOEXEC);
+    } while (descriptor == -1 && errno == EINTR);
+
+    FileDescriptorGuard file_descriptor{descriptor};
     if (!file_descriptor.is_valid())
     {
         const int error_number = errno;
@@ -51,7 +58,13 @@ namespace
 
 void clear_loop(int file_descriptor)
 {
-    if (::ioctl(file_descriptor, LOOP_CLR_FD, 0) < 0)
+    int result;
+    do
+    {
+        result = ::ioctl(file_descriptor, LOOP_CLR_FD, 0);
+    } while (result == -1 && errno == EINTR);
+
+    if (result < 0)
     {
         throw domain::OperationException("Не удалось отключить loop-устройство");
     }
@@ -60,6 +73,8 @@ void clear_loop(int file_descriptor)
 [[nodiscard]] std::optional<domain::ContainerPath> attachment_failure(const char *operation,
                                                                       int error_number)
 {
+    SignalHandler::throw_if_interrupted();
+
     if (error_number == EBUSY)
     {
         return std::nullopt;
@@ -102,6 +117,24 @@ void clear_loop(int file_descriptor)
     return loop_path;
 }
 
+void check_attachment(LinuxLoopDeviceAdapter &adapter,
+                      const std::optional<domain::ContainerPath> &loop_path)
+{
+    try
+    {
+        SignalHandler::throw_if_interrupted();
+    }
+    catch (const domain::OperationException &)
+    {
+        if (loop_path)
+        {
+            adapter.detach_loop(*loop_path);
+        }
+
+        throw;
+    }
+}
+
 [[nodiscard]] bool matches_image(const std::filesystem::path &directory,
                                  const std::filesystem::path &canonical_image)
 {
@@ -141,12 +174,18 @@ scan_loop_devices(const std::filesystem::path &canonical_image)
 
 domain::ContainerPath LinuxLoopDeviceAdapter::attach_image(const domain::ContainerPath &image_path)
 {
+    SignalHandler::throw_if_interrupted();
+
     const auto image = open_image(image_path);
     const auto control = open_required("/dev/loop-control");
 
     for (int attempt = 0; attempt < 3; ++attempt)
     {
+        SignalHandler::throw_if_interrupted();
+
         auto result = try_attach(control.get(), image.get());
+        check_attachment(*this, result);
+
         if (result)
         {
             return std::move(*result);

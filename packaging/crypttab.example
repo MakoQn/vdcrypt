@@ -1,0 +1,2 @@
+study UUID=3f74c952-8d46-4ab2-a5d1-67e9f98203bc none luks,nofail
+archive UUID=846c0a91-f25b-492e-9307-526abef2714d /etc/cryptsetup-keys.d/archive.key luks,nofail

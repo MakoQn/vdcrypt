@@ -1,6 +1,7 @@
 #include "vdcrypt/infrastructure/terminal_secret_provider.hpp"
 
 #include "vdcrypt/infrastructure/secure_buffer.hpp"
+#include "vdcrypt/infrastructure/signal_handler.hpp"
 
 #include <cerrno>
 #include <cstdio>
@@ -65,18 +66,25 @@ class TerminalSettingsGuard final
 
 [[nodiscard]] bool read_byte(std::byte &value)
 {
-    ssize_t count;
-    do
+    while (true)
     {
-        count = ::read(STDIN_FILENO, &value, sizeof(value));
-    } while (count == -1 && errno == EINTR);
+        SignalHandler::throw_if_interrupted();
 
-    if (count < 0)
-    {
-        throw domain::OperationException("Не удалось прочитать фразу-пароль");
+        const auto count = ::read(STDIN_FILENO, &value, sizeof(value));
+        const int error_number = errno;
+
+        SignalHandler::throw_if_interrupted();
+
+        if (count >= 0)
+        {
+            return count != 0;
+        }
+
+        if (error_number != EINTR)
+        {
+            throw domain::OperationException("Не удалось прочитать фразу-пароль");
+        }
     }
-
-    return count != 0;
 }
 
 [[nodiscard]] domain::SecretBytes read_line()
@@ -91,6 +99,8 @@ class TerminalSettingsGuard final
         }
     }
 
+    SignalHandler::throw_if_interrupted();
+
     passphrase.trim_line_endings();
     return passphrase.into_secret_bytes();
 }
@@ -99,6 +109,8 @@ class TerminalSettingsGuard final
 
 domain::SecretBytes TerminalSecretProvider::read_passphrase(std::string_view prompt)
 {
+    SignalHandler::throw_if_interrupted();
+
     if (::isatty(STDIN_FILENO) != 1)
     {
         return read_line();

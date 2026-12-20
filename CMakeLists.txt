@@ -28,6 +28,7 @@ file(CREATE_LINK
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(CRYPTSETUP REQUIRED IMPORTED_TARGET libcryptsetup)
 
+include(GNUInstallDirs)
 include(FetchContent)
 
 FetchContent_Declare(
@@ -35,6 +36,7 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
     GIT_TAG        v2.7.2
     GIT_SHALLOW    TRUE
+    EXCLUDE_FROM_ALL
 )
 
 FetchContent_Declare(
@@ -42,6 +44,7 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/catchorg/Catch2.git
     GIT_TAG        v3.16.1
     GIT_SHALLOW    TRUE
+    EXCLUDE_FROM_ALL
 )
 
 FetchContent_MakeAvailable(CLI11 Catch2)
@@ -81,6 +84,7 @@ target_compile_options(vdcrypt_application PRIVATE
 add_library(vdcrypt_infrastructure STATIC
     src/vdcrypt/infrastructure/file_descriptor_guard.cpp
     src/vdcrypt/infrastructure/secure_buffer.cpp
+    src/vdcrypt/infrastructure/signal_handler.cpp
     src/vdcrypt/infrastructure/terminal_secret_provider.cpp
     src/vdcrypt/infrastructure/linux_loop_device_adapter.cpp
     src/vdcrypt/infrastructure/linux_filesystem_adapter.cpp
@@ -104,6 +108,14 @@ target_compile_options(vdcrypt_infrastructure PRIVATE
 
 add_executable(vdcrypt
     src/vdcrypt/main.cpp
+    src/vdcrypt/presentation/container_command.cpp
+    src/vdcrypt/presentation/create_cli_module.cpp
+    src/vdcrypt/presentation/open_cli_module.cpp
+    src/vdcrypt/presentation/close_cli_module.cpp
+    src/vdcrypt/presentation/key_cli_module.cpp
+    src/vdcrypt/presentation/header_cli_module.cpp
+    src/vdcrypt/presentation/diagnostics_cli_module.cpp
+    src/vdcrypt/presentation/cli_router.cpp
 )
 target_include_directories(vdcrypt PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -137,14 +149,28 @@ if(BUILD_TESTING)
     catch_discover_tests(vdcrypt_unit_tests)
 endif()
 
-include(GNUInstallDirs)
-install(TARGETS vdcrypt RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS vdcrypt
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
+install(FILES
+    packaging/vdcrypt-loop@.service
+    packaging/crypttab.example
+    README.md
+    DESTINATION ${CMAKE_INSTALL_DOCDIR}
+)
 
 set(CPACK_GENERATOR "RPM")
 set(CPACK_PACKAGE_NAME "vdcrypt")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
-set(CPACK_PACKAGE_RELEASE "1")
-set(CPACK_PACKAGE_SUMMARY "LUKS2 virtual disk encryption utility")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "LUKS2 virtual disk encryption utility")
+set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+
+set(CPACK_RPM_PACKAGE_RELEASE "1")
 set(CPACK_RPM_PACKAGE_LICENSE "MIT")
 set(CPACK_RPM_PACKAGE_REQUIRES "cryptsetup-libs, e2fsprogs, util-linux")
+set(CPACK_RPM_FILE_NAME
+    "${PROJECT_NAME}-${PROJECT_VERSION}-${CPACK_RPM_PACKAGE_RELEASE}.${CMAKE_SYSTEM_PROCESSOR}.rpm"
+)
+
 include(CPack)
