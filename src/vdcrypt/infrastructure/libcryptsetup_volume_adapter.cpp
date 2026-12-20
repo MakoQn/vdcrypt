@@ -2,6 +2,7 @@
 
 #include "vdcrypt/infrastructure/crypt_device_handle.hpp"
 #include "vdcrypt/infrastructure/file_descriptor_guard.hpp"
+#include "vdcrypt/infrastructure/signal_handler.hpp"
 
 #include <fcntl.h>
 #include <libcryptsetup.h>
@@ -69,7 +70,25 @@ void format_luks2(crypt_device *device, const domain::VolumeFormatProfile &profi
                                       cipher.key_size_bits() / 8U, &parameters);
     if (result < 0)
     {
+        SignalHandler::throw_if_interrupted();
         throw domain::OperationException("Не удалось отформатировать контейнер LUKS2");
+    }
+}
+
+void check_activation(crypt_device *device, const domain::MapperName &mapper_name, int result)
+{
+    try
+    {
+        SignalHandler::throw_if_interrupted();
+    }
+    catch (const domain::OperationException &)
+    {
+        if (result >= 0 && ::crypt_deactivate(device, mapper_name.value().c_str()) < 0)
+        {
+            throw domain::OperationException("Не удалось отменить активацию маппера после SIGINT");
+        }
+
+        throw;
     }
 }
 
@@ -91,12 +110,19 @@ void LibcryptsetupVolumeAdapter::format_container(const domain::ContainerPath &c
         throw domain::OperationException("Нельзя форматировать том с пустой фразой-паролем");
     }
 
+    SignalHandler::throw_if_interrupted();
+
     const auto handle = CryptDeviceHandle::from_path(container_path.value());
     format_luks2(handle.get(), profile);
+
+    SignalHandler::throw_if_interrupted();
 
     const int slot = ::crypt_keyslot_add_by_volume_key(handle.get(), CRYPT_ANY_SLOT, nullptr, 0,
                                                        reinterpret_cast<const char *>(bytes.data()),
                                                        bytes.size_bytes());
+
+    SignalHandler::throw_if_interrupted();
+
     if (slot < 0)
     {
         throw domain::OperationException("Том отформатирован, но первый ключевой слот не создан");
@@ -107,11 +133,18 @@ void LibcryptsetupVolumeAdapter::activate_by_passphrase(const domain::ContainerP
                                                         const domain::MapperName &mapper_name,
                                                         const domain::SecretBytes &passphrase)
 {
+    SignalHandler::throw_if_interrupted();
+
     const auto handle = CryptDeviceHandle::load_luks2(container_path.value());
     const auto bytes = passphrase.bytes();
+
+    SignalHandler::throw_if_interrupted();
+
     const int result = ::crypt_activate_by_passphrase(
         handle.get(), mapper_name.value().c_str(), CRYPT_ANY_SLOT,
         reinterpret_cast<const char *>(bytes.data()), bytes.size_bytes(), 0);
+
+    check_activation(handle.get(), mapper_name, result);
 
     if (result < 0)
     {
@@ -123,6 +156,8 @@ void LibcryptsetupVolumeAdapter::activate_by_key_file(const domain::ContainerPat
                                                       const domain::MapperName &mapper_name,
                                                       const domain::KeyFilePath &key_file)
 {
+    SignalHandler::throw_if_interrupted();
+
     const auto handle = CryptDeviceHandle::load_luks2(container_path.value());
     secret_provider_.validate_key_file_permissions(key_file);
 
@@ -136,8 +171,13 @@ void LibcryptsetupVolumeAdapter::activate_by_key_file(const domain::ContainerPat
     const std::string opened_path = "/proc/self/fd/" + std::to_string(file_descriptor.get());
     secret_provider_.validate_key_file_permissions(domain::KeyFilePath{opened_path});
 
+    SignalHandler::throw_if_interrupted();
+
     const int result = ::crypt_activate_by_keyfile(handle.get(), mapper_name.value().c_str(),
                                                    CRYPT_ANY_SLOT, opened_path.c_str(), 0, 0);
+
+    check_activation(handle.get(), mapper_name, result);
+
     if (result < 0)
     {
         throw domain::OperationException("Не удалось активировать том с помощью ключевого файла");

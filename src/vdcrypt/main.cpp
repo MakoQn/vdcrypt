@@ -10,6 +10,7 @@
 #include "vdcrypt/infrastructure/libcryptsetup_volume_adapter.hpp"
 #include "vdcrypt/infrastructure/linux_filesystem_adapter.hpp"
 #include "vdcrypt/infrastructure/linux_loop_device_adapter.hpp"
+#include "vdcrypt/infrastructure/signal_handler.hpp"
 #include "vdcrypt/infrastructure/syslog_audit_logger.hpp"
 #include "vdcrypt/infrastructure/terminal_secret_provider.hpp"
 #include "vdcrypt/presentation/cli_command_module.hpp"
@@ -21,11 +22,16 @@
 #include "vdcrypt/presentation/key_cli_module.hpp"
 #include "vdcrypt/presentation/open_cli_module.hpp"
 
+#include <exception>
+#include <iostream>
 #include <memory>
 #include <utility>
 #include <vector>
 
-int main(int argument_count, char **argument_values)
+namespace
+{
+
+[[nodiscard]] int run_application(int argument_count, char **argument_values)
 {
     using namespace vdcrypt::application;
     using namespace vdcrypt::infrastructure;
@@ -58,4 +64,25 @@ int main(int argument_count, char **argument_values)
 
     CliRouter router{std::move(modules), audit_logger};
     return router.run(argument_count, argument_values);
+}
+
+}
+
+int main(int argument_count, char **argument_values)
+{
+    try
+    {
+        vdcrypt::infrastructure::SignalHandler signal_handler;
+
+        const int result = run_application(argument_count, argument_values);
+
+        signal_handler.reraise_if_interrupted();
+
+        return result;
+    }
+    catch (const std::exception &error)
+    {
+        std::cerr << error.what() << '\n';
+        return 2;
+    }
 }

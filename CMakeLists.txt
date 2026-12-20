@@ -84,6 +84,7 @@ target_compile_options(vdcrypt_application PRIVATE
 add_library(vdcrypt_infrastructure STATIC
     src/vdcrypt/infrastructure/file_descriptor_guard.cpp
     src/vdcrypt/infrastructure/secure_buffer.cpp
+    src/vdcrypt/infrastructure/signal_handler.cpp
     src/vdcrypt/infrastructure/terminal_secret_provider.cpp
     src/vdcrypt/infrastructure/linux_loop_device_adapter.cpp
     src/vdcrypt/infrastructure/linux_filesystem_adapter.cpp
