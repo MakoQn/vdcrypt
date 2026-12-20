@@ -152,11 +152,9 @@ resources_released()
 
 wait_for_release()
 {
-    local attempt
-
     udevadm settle --timeout=10 || return 1
 
-    for attempt in {1..30}; do
+    for _ in {1..30}; do
         if resources_released; then
             return 0
         fi
@@ -527,10 +525,10 @@ append_metrics()
 
     case "$operation" in
         read|randread)
-            direction=read
+            direction='read'
             ;;
         write|randwrite)
-            direction=write
+            direction='write'
             ;;
         *)
             fail "Unknown fio operation"
