@@ -148,11 +148,9 @@ resources_released()
 
 wait_for_release()
 {
-    local attempt
-
     udevadm settle --timeout=10 || return 1
 
-    for attempt in {1..30}; do
+    for _ in {1..30}; do
         if resources_released; then
             return 0
         fi
@@ -982,8 +980,13 @@ check_interruption()
         interruption_failed=1
     fi
 
+    if [[ -e "$interrupted_image" || -L "$interrupted_image" ]]; then
+        printf '[FAIL] После SIGINT остался недосозданный файл-образ\n' >&2
+        interruption_failed=1
+    fi
+
     if (( interruption_failed == 0 )); then
-        success "После SIGINT активные устройства отсутствуют"
+        success "После SIGINT устройства освобождены, недосозданный образ удалён"
     fi
 }
 
